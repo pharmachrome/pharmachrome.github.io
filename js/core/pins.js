@@ -1,31 +1,20 @@
-/*
-  pins.js
-  -------
-  Lets a user pin frequently-used calculators so they don't have to scroll
-  to find them. Same approach as your previous site: a flat list of
-  calculator ids in localStorage.
-*/
+// Pin IDs are stored only on this device, using the original storage key.
 const KEY = 'pharmachrome_pinned';
-
+let fallback = [];
 export function getPinned() {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || [];
-  } catch (e) {
-    return [];
-  }
+    const value = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(value)) fallback = [...new Set(value.filter(x => typeof x === 'string'))];
+  } catch {}
+  return [...fallback];
 }
-
 export function setPinned(list) {
-  localStorage.setItem(KEY, JSON.stringify(list));
+  fallback = [...list];
+  try { localStorage.setItem(KEY, JSON.stringify(fallback)); } catch {}
 }
-
 export function togglePin(id) {
   let pinned = getPinned();
-  if (pinned.includes(id)) {
-    pinned = pinned.filter(x => x !== id);
-  } else {
-    pinned.push(id);
-  }
+  pinned = pinned.includes(id) ? pinned.filter(x => x !== id) : [...pinned,id];
   setPinned(pinned);
   return pinned;
 }

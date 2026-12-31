@@ -3,6 +3,7 @@ import { renderSectionNav } from '../core/section-nav.js';
 import { CATEGORIES } from '../core/categories.js';
 import { getPinned, togglePin } from '../core/pins.js';
 import { setPageMeta } from '../core/page-meta.js';
+import { calculatorName, calculatorMeta, calculatorPath, breadcrumbsHTML, disclaimerHTML, pageInfo, indexHeroHTML, escapeHtml } from '../core/site-content.js';
 
 async function loadCategory(categoryId) {
   const module = await import(`../calculators/${categoryId}.js`);
@@ -28,8 +29,8 @@ function calcItemHTML(calc, pinnedIds) {
   const isPinned = pinnedIds.includes(calc.id);
   return `
     <div class="calc-item" data-id="${calc.id}" data-category="${calc.category}">
-      <a class="calc-item-title" href="/calc/${calc.category}/${calc.id}">${calc.title}</a>
-      <button type="button" class="pin-icon${isPinned ? ' pinned' : ''}" data-id="${calc.id}" aria-pressed="${isPinned}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${calc.title}">${PIN_SVG}</button>
+      <a class="calc-item-title" href="${calculatorPath(calc)}">${escapeHtml(calc.title)}</a>
+      <button type="button" class="pin-icon${isPinned ? ' pinned' : ''}" data-id="${calc.id}" aria-pressed="${isPinned}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${escapeHtml(calc.title)}">${PIN_SVG}</button>
     </div>
   `;
 }
@@ -40,23 +41,25 @@ function groupHeadingHTML(label, expanded) {
 }
 
 /** /calculators — search, pinned, and every category listed with its calculators directly underneath. */
-export async function renderCalculatorsPage(container) {
-  setPageMeta('Calculators', 'Browse 57+ pharmaceutical calculators by category — concentration, dosing, renal function, pharmacokinetics, and more.');
-  container.innerHTML = '<p>Loading calculators…</p>';
+export async function renderCalculatorsPage(container, isCurrent = () => true) {
   const groups = await loadAllCalculators();
+  if (!isCurrent()) return;
+  setPageMeta(pageInfo('/calculators/'));
   const allCalcs = groups.flatMap(g => g.calculators);
   const pinnedIds = getPinned();
 
   container.innerHTML = `
-    <div class="hero"><h1>Calculators</h1><p>Fifty-plus pharmaceutical calculations, organized by category. Search by name or pin the ones you use most.</p></div>
+    ${indexHeroHTML()}
     <div class="field" style="max-width:480px;margin:0 auto 24px;">
-      <input id="calc-search" type="text" autocomplete="off" placeholder="Search calculators…">
+      <input id="calc-search" type="text" autocomplete="off" placeholder="Search calculators…" aria-label="Search calculators">
+      <p id="search-status" class="search-status" role="status"></p>
     </div>
     <div id="pinned-group" class="calc-group" style="display:none;">
       ${groupHeadingHTML('📌 Pinned', 'true')}
       <div class="calc-items" id="pinned-items"></div>
     </div>
     <div id="category-groups"></div>
+    ${disclaimerHTML()}
   `;
   renderSectionNav(container, 'calculators');
 
@@ -65,6 +68,7 @@ export async function renderCalculatorsPage(container) {
     const groupEl = document.createElement('div');
     groupEl.className = 'calc-group is-collapsed';
     groupEl.dataset.category = g.category.id;
+    groupEl.dataset.userCollapsed = 'true';
     groupEl.innerHTML = `${groupHeadingHTML(g.category.label, 'false')}<div class="calc-items">${g.calculators.map(c => calcItemHTML(c, pinnedIds)).join('')}</div>`;
     catGroupsEl.appendChild(groupEl);
   }
@@ -81,6 +85,13 @@ export async function renderCalculatorsPage(container) {
       pinnedGroup.style.display = 'block';
       pinnedItemsEl.innerHTML = pinnedCalcs.map(c => calcItemHTML(c, pinned)).join('');
     }
+    container.querySelectorAll('.pin-icon').forEach(button => {
+      const pinnedNow = pinned.includes(button.dataset.id);
+      button.classList.toggle('pinned', pinnedNow);
+      button.setAttribute('aria-pressed', String(pinnedNow));
+      const calc = allCalcs.find(c => c.id === button.dataset.id);
+      if (calc) button.setAttribute('aria-label', (pinnedNow ? 'Unpin ' : 'Pin ') + calc.title);
+    });
     applySearch();
   }
 
@@ -93,9 +104,13 @@ export async function renderCalculatorsPage(container) {
   function applySearch() {
     const query = (container.querySelector('#calc-search').value || '').trim().toLowerCase();
     container.querySelectorAll('.calc-item').forEach(item => {
-      const text = item.textContent.toLowerCase();
-      item.style.display = text.includes(query) ? '' : 'none';
+      const calc = allCalcs.find(c => c.id === item.dataset.id);
+      const category = CATEGORIES.find(c => c.id === item.dataset.category);
+      const text = [item.textContent, calc?.id.replaceAll('-', ' '), calc && calculatorName(calc), calc?.description, category?.label].join(' ').toLowerCase();
+      item.style.display = query.split(/\s+/).every(token => text.includes(token)) ? '' : 'none';
     });
+    const matches = Array.from(container.querySelectorAll('#category-groups .calc-item')).filter(item => item.style.display !== 'none').length;
+    container.querySelector('#search-status').textContent = query ? (matches ? `${matches} matching calculator${matches === 1 ? '' : 's'}` : 'No calculators found. Try a different term.') : '';
     container.querySelectorAll('.calc-group').forEach(group => {
       const items = group.querySelectorAll('.calc-item');
       if (items.length === 0) return; // empty pinned group etc. — leave as already set
@@ -106,8 +121,8 @@ export async function renderCalculatorsPage(container) {
       // search box is cleared.
       if (query) {
         setExpanded(group, true);
-      } else if (group.dataset.userCollapsed === 'true') {
-        setExpanded(group, false);
+      } else {
+        setExpanded(group, group.dataset.userCollapsed !== 'true');
       }
     });
   }
@@ -145,20 +160,16 @@ export async function renderCalculatorsPage(container) {
 }
 
 /** /calc/<categoryId>/<calcId> — a single calculator. */
-export async function renderSingleCalculator(container, categoryId, calcId) {
-  container.innerHTML = '<p>Loading calculator…</p>';
+export async function renderSingleCalculator(container, categoryId, calcId, isCurrent = () => true) {
+  if (!CATEGORIES.some(c => c.id === categoryId)) return false;
   let calculators;
-  try {
-    calculators = await loadCategory(categoryId);
-  } catch (e) {
-    container.innerHTML = `<p>Unknown category: ${categoryId}</p>`;
-    return;
-  }
+  try { calculators = await loadCategory(categoryId); } catch { return false; }
+  if (!isCurrent()) return true;
   const calc = calculators.find(c => c.id === calcId);
-  if (!calc) {
-    container.innerHTML = `<p>Unknown calculator: ${calcId}</p>`;
-    return;
-  }
-  setPageMeta(calc.title, calc.description || `${calc.title} calculator — part of Pharmachrome's pharmaceutical calculation tools.`);
+  if (!calc) return false;
+  setPageMeta(calculatorMeta(calc), calc);
   renderCalculator(container, calc);
+  container.insertAdjacentHTML('afterbegin', breadcrumbsHTML(calc));
+  container.insertAdjacentHTML('beforeend', disclaimerHTML());
+  return true;
 }

@@ -1,79 +1,92 @@
-/*
-  app.js
-  ------
-  The only script loaded up front. Uses real URL paths (e.g. /calc/fundamental/
-  normality) rather than hash routes (#/calc/...), so each calculator is a
-  genuinely distinct, indexable URL. This needs one thing on the hosting side:
-  a 404.html that's a copy of index.html, so GitHub Pages serves the app shell
-  for any deep link or refresh, and this router takes it from there based on
-  the real path.
-
-  Every internal link in the site is a normal root-relative <a href="/...">;
-  this file intercepts clicks on those so navigation doesn't trigger a full
-  page reload, and calls history.pushState instead.
-*/
+// Every public route has a static index.html with its own metadata.
+// Enhance it in place and preserve the existing single-page navigation.
+import { canonicalPath } from './core/site-content.js';
+import { setNotFoundMeta } from './core/page-meta.js';
 const app = document.getElementById('app');
 const navLinks = document.querySelectorAll('.nav-links a');
+let routeId = 0;
 
 function setActiveNav(path) {
   for (const a of navLinks) {
     const href = a.getAttribute('href');
-    a.classList.toggle('is-active', href === path || (path === '/' && href === '/'));
+    const active = href === path || (href === '/calculators/' && path.startsWith('/calc/'));
+    a.classList.toggle('is-active', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   }
 }
 
 async function route() {
-  const path = window.location.pathname;
+  const id = ++routeId;
+  const isCurrent = () => id === routeId;
+  const path = canonicalPath(window.location.pathname);
   setActiveNav(path);
-  app.classList.remove('is-wide');
   if (app._calcCleanup) {
     app._calcCleanup();
     app._calcCleanup = null;
   }
+  if (app._calcPageClickHandler) {
+    app.removeEventListener('click', app._calcPageClickHandler);
+    app._calcPageClickHandler = null;
+  }
+  app.classList.remove('is-wide');
+  if (app._drugSheetCleanup) { app._drugSheetCleanup(); app._drugSheetCleanup = null; }
+  if (app._graphCleanup) { app._graphCleanup(); app._graphCleanup = null; }
+  if (app._scientificCleanup) { app._scientificCleanup(); app._scientificCleanup = null; }
   const parts = path.split('/').filter(Boolean);
-
+  function notFound() {
+    setNotFoundMeta();
+    app.innerHTML = '<div class="hero"><h1>Page not found</h1><p><a class="text-link" href="/calculators/">Browse all calculators</a> or <a class="text-link" href="/">return home</a>.</p></div>';
+  }
   try {
     if (parts.length === 0) {
       const { render } = await import('./sections/home.js');
-      render(app);
-    } else if (parts[0] === 'units') {
+      if (isCurrent()) render(app);
+    } else if (path === '/units/') {
       const { render } = await import('./sections/units.js');
-      render(app);
-    } else if (parts[0] === 'mw') {
+      if (isCurrent()) render(app);
+    } else if (path === '/mw/') {
       const { render } = await import('./sections/molecular-weight.js');
-      render(app);
-    } else if (parts[0] === 'calculators') {
+      if (isCurrent()) render(app);
+    } else if (path === '/drug-sheets/') {
+      const { render } = await import('./sections/drug-sheets.js');
+      if (isCurrent()) render(app);
+    } else if (path === '/graph/') {
+      const { render } = await import('./sections/graph.js');
+      if (isCurrent()) render(app);
+    } else if (path === '/scientific-calculator/') {
+      const {render} = await import('./sections/scientific-calculator.js');
+      if(isCurrent()) render(app);
+    } else if (path === '/calculators/') {
       const { renderCalculatorsPage } = await import('./sections/calculator-index.js');
-      renderCalculatorsPage(app);
-    } else if (parts[0] === 'calc' && parts[1] && parts[2]) {
+      if (isCurrent()) await renderCalculatorsPage(app, isCurrent);
+    } else if (parts[0] === 'calc' && parts.length === 3) {
       const { renderSingleCalculator } = await import('./sections/calculator-index.js');
-      renderSingleCalculator(app, parts[1], parts[2]);
-    } else {
-      app.innerHTML = '<p>Page not found.</p>';
-    }
+      if (isCurrent() && !await renderSingleCalculator(app, parts[1], parts[2], isCurrent) && isCurrent()) notFound();
+    } else if (isCurrent()) notFound();
   } catch (e) {
+    if (!isCurrent()) return;
     console.error(e);
-    app.innerHTML = '<p>Something went wrong loading this section.</p>';
+    // Keep the server-generated content available if a script cannot load.
+    if (!app.querySelector('h1')) app.innerHTML = '<div class="hero"><h1>Unable to load this tool</h1><p>Refresh the page or <a href="/calculators/">browse calculators</a>.</p></div>';
   }
-  window.scrollTo(0, 0);
+  if (isCurrent()) window.scrollTo(0, 0);
 }
 
-// Intercept clicks on internal links so navigation uses pushState instead of
-// a full page reload — this is what makes it feel like a single-page app
-// while still giving every page its own real, shareable URL.
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const link = e.target.closest('a');
-  if (!link) return;
+  if (!link || link.target || link.hasAttribute('download')) return;
   const href = link.getAttribute('href');
-  if (!href || !href.startsWith('/') || link.target === '_blank') return;
-
+  if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+  const url = new URL(href, window.location.origin);
+  if (url.search || url.hash || !(/^\/(?:calculators|units|mw|drug-sheets|graph|scientific-calculator)\/?$/.test(url.pathname) || /^\/calc\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(url.pathname) || url.pathname === '/')) return;
   e.preventDefault();
-  if (href !== window.location.pathname) {
-    history.pushState(null, '', href);
+  if (canonicalPath(url.pathname) !== canonicalPath(window.location.pathname)) {
+    history.pushState(null, '', canonicalPath(url.pathname));
     route();
   }
 });
-
 window.addEventListener('popstate', route);
-window.addEventListener('DOMContentLoaded', route);
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', route);
+else route();

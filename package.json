@@ -1,0 +1,12 @@
+{
+  "name": "pharmachrome",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs && node scripts/check-drug-sheets.mjs && node scripts/check-graph.mjs && node scripts/check-charts.mjs && node scripts/check-graph-ui.mjs && node scripts/check-pharma-charts.mjs && node scripts/check-scientific.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,29 +1,35 @@
-/*
-  page-meta.js
-  ------------
-  Sets the browser tab title and the <meta name="description"> tag for
-  whichever page is currently showing. Called once at the top of every
-  section's render() function. Matters for bookmarking, shared links, and
-  search engine snippets — each of the 57+ calculator pages gets its own
-  accurate title/description instead of one generic one for the whole site.
-*/
+import { fullTitle, SITE_URL, schemaFor } from './site-content.js';
 
-const SITE_NAME = 'Pharmachrome';
-const DEFAULT_TITLE = 'Pharmachrome — Pharmaceutical Calculations';
-const DEFAULT_DESCRIPTION = 'Pharmaceutical calculators, unit conversion, and a molecular weight tool for pharmacy students and professionals.';
+function upsertMeta(attribute, name, content) {
+  let el = document.head.querySelector(`meta[${attribute}="${name}"]`);
+  if (!el) { el = document.createElement('meta'); el.setAttribute(attribute, name); document.head.appendChild(el); }
+  el.setAttribute('content', content);
+}
 
-/**
- * @param {string|null} title - Page-specific title, or null/undefined for the homepage/default.
- * @param {string} [description] - Page-specific meta description; falls back to a generic one.
- */
-export function setPageMeta(title, description) {
-  document.title = title ? `${title} | ${SITE_NAME}` : DEFAULT_TITLE;
-
-  let metaDesc = document.querySelector('meta[name="description"]');
-  if (!metaDesc) {
-    metaDesc = document.createElement('meta');
-    metaDesc.setAttribute('name', 'description');
-    document.head.appendChild(metaDesc);
+export function setPageMeta(info, calc = null) {
+  document.title = fullTitle(info);
+  upsertMeta('name', 'description', info.description);
+  upsertMeta('name', 'robots', 'index,follow');
+  upsertMeta('property', 'og:title', fullTitle(info));
+  upsertMeta('property', 'og:description', info.description);
+  upsertMeta('property', 'og:url', SITE_URL + info.path);
+  let canonical = document.head.querySelector('link[rel="canonical"]');
+  if (!canonical) { canonical = document.createElement('link'); canonical.rel='canonical'; document.head.appendChild(canonical); }
+  canonical.href = SITE_URL + info.path;
+  document.getElementById('page-schema')?.remove();
+  const schema = schemaFor(info, calc);
+  if (schema) {
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.id = 'page-schema';
+    el.textContent = JSON.stringify(schema);
+    document.head.appendChild(el);
   }
-  metaDesc.setAttribute('content', description || DEFAULT_DESCRIPTION);
+}
+
+export function setNotFoundMeta() {
+  document.title = 'Page not found | Pharmachrome';
+  upsertMeta('name','robots','noindex,follow');
+  document.querySelector('link[rel="canonical"]')?.remove();
+  document.getElementById('page-schema')?.remove();
 }

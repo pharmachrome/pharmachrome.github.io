@@ -22,11 +22,10 @@ function labelFor(calc, key) {
   return key;
 }
 
-export function renderDescriptionPanel(container, calc) {
+export function descriptionHTML(calc) {
   const desc = calc.descriptionContent;
   if (!desc) {
-    container.innerHTML = '<p class="field-hint">Description coming soon for this calculator.</p>';
-    return;
+    return '<p class="field-hint">Description coming soon for this calculator.</p>';
   }
 
   let html = '';
@@ -50,7 +49,7 @@ export function renderDescriptionPanel(container, calc) {
     desc.example.steps.forEach(step => {
       html += `<div class="desc-step">`;
       html += `<p class="desc-step-label">${escapeHtml(step.label)}</p>`;
-      if (step.math) html += `<div class="desc-step-math" data-latex="${encodeURIComponent(step.math)}"></div>`;
+      if (step.math) html += `<div class="desc-step-math" data-latex="${escapeHtml(encodeURIComponent(step.math))}">${escapeHtml(step.math)}</div>`;
       if (step.note) html += `<p class="desc-text">${escapeHtml(step.note)}</p>`;
       html += `</div>`;
     });
@@ -64,7 +63,11 @@ export function renderDescriptionPanel(container, calc) {
     html += `</ul>`;
   }
 
-  container.innerHTML = html;
+  return html;
+}
+
+export function renderDescriptionPanel(container, calc) {
+  container.innerHTML = descriptionHTML(calc);
 
   if (window.katex) {
     container.querySelectorAll('.desc-step-math').forEach(el => {

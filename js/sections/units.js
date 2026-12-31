@@ -1,6 +1,7 @@
 import { UNIT_FAMILIES, TEMPERATURE_UNITS, toBaseUnit, fromBaseUnit, unitsFor } from '../core/unit-data.js';
 import { renderSectionNav } from '../core/section-nav.js';
 import { setPageMeta } from '../core/page-meta.js';
+import { pageInfo, unitsHeroHTML, unitsGuideHTML } from '../core/site-content.js';
 
 const TYPE_LABELS = {
   mass: 'Mass', volume: 'Volume', amount: 'Amount (moles)', length: 'Length',
@@ -10,22 +11,24 @@ const TYPE_LABELS = {
 const ALL_TYPES = [...Object.keys(UNIT_FAMILIES), 'temperature'];
 
 export function render(container) {
-  setPageMeta('Unit Converter', "Convert between mass, volume, temperature, time, lab concentration, and radioactivity units.");
+  setPageMeta(pageInfo('/units/'));
   container.innerHTML = `
-    <div class="hero"><h1>Unit converter</h1><p>Convert between mass, volume, temperature, and other common units. The same conversion tables are used inside every calculator's unit dropdowns.</p></div>
+    ${unitsHeroHTML()}
     <section class="calc-card">
       <div class="field">
-        <label>Quantity type</label>
+        <label for="unit-type">Quantity type</label>
         <select id="unit-type"></select>
       </div>
       <div class="unit-convert-row">
-        <input id="unit-value" type="number" step="any" autocomplete="off" placeholder="Value">
-        <select id="unit-from"></select>
+        <input id="unit-value" aria-label="Value to convert" type="number" step="any" autocomplete="off" placeholder="Value">
+        <select id="unit-from" aria-label="From unit"></select>
         <span class="unit-convert-arrow">→</span>
-        <select id="unit-to"></select>
+        <select id="unit-to" aria-label="To unit"></select>
       </div>
-      <div class="result-box" id="unit-result">Enter a value above.</div>
+      <div class="tool-controls"><button class="btn-secondary" id="unit-swap" type="button">Swap units</button></div>
+      <div class="result-box" id="unit-result" role="status">Enter a value above.</div>
     </section>
+    ${unitsGuideHTML()}
   `;
   renderSectionNav(container, 'units');
 
@@ -63,7 +66,12 @@ export function render(container) {
     if (!Number.isFinite(raw)) { resultBox.textContent = 'Enter a value above.'; return; }
     const base = toBaseUnit(raw, type, fromSelect.value);
     const out = fromBaseUnit(base, type, toSelect.value);
-    resultBox.innerHTML = `<strong>${raw} ${fromSelect.value} = ${Math.round(out * 1e6) / 1e6} ${toSelect.value}</strong>`;
+    if (!Number.isFinite(out)) { resultBox.textContent = 'Result is outside the supported numeric range.'; return; }
+    const rounded = Math.abs(out) >= 1e12 || (out !== 0 && Math.abs(out) < 1e-6)
+      ? Number(out.toPrecision(8)).toString() : String(Math.round(out * 1e6) / 1e6);
+    const strong = document.createElement('strong');
+    strong.textContent = `${raw} ${fromSelect.value} = ${rounded} ${toSelect.value}`;
+    resultBox.replaceChildren(strong);
   }
 
   typeSelect.addEventListener('change', () => { populateUnitSelects(); convert(); });
@@ -71,5 +79,9 @@ export function render(container) {
   toSelect.addEventListener('change', convert);
   valueInput.addEventListener('input', convert);
 
+  container.querySelector('#unit-swap').addEventListener('click', () => {
+    [fromSelect.value, toSelect.value] = [toSelect.value, fromSelect.value];
+    convert();
+  });
   populateUnitSelects();
 }

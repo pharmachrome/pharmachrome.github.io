@@ -1,0 +1,48 @@
+/* Scoped to the pharmacology study tool; existing calculator styles unchanged. */
+.drug-sheets { max-width: 1120px; margin: 0 auto; }
+.drug-sheets .ds-layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(275px,1fr); gap:20px; align-items:start; }
+.drug-sheets .ds-panel { min-width:0; border:1px solid var(--color-rule); border-top:3px solid var(--color-brass); border-radius:var(--radius-sm); background:var(--color-card); padding:22px; }
+.drug-sheets .ds-panel-heading { margin-bottom:18px; border-bottom:1px solid var(--color-rule); padding-bottom:12px; }
+.drug-sheets .ds-panel-heading h2 { font-size:21px; margin:0 0 5px; }
+.drug-sheets .ds-panel-heading p { font-size:13px; margin:0; line-height:1.45; }
+.drug-sheets fieldset { border:0; min-width:0; padding:0; margin:0; }
+.drug-sheets .ds-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px 14px; }
+.drug-sheets .ds-field { min-width:0; display:flex; flex-direction:column; gap:6px; }
+.drug-sheets .ds-full { grid-column:1/-1; }
+.drug-sheets label { font-size:13px; font-weight:500; color:var(--color-ink); }
+.drug-sheets input:not([type="file"]), .drug-sheets textarea { width:100%; min-width:0; border:1px solid var(--color-rule); border-radius:var(--radius-sm); background:#FFFDF9; color:var(--color-ink); padding:10px; font:inherit; font-size:14px; line-height:1.5; }
+.drug-sheets input:not([type="file"]) { min-height:42px; }
+.drug-sheets textarea { resize:vertical; min-height:94px; }
+.drug-sheets .ds-form-actions, .drug-sheets .ds-export-actions, .drug-sheets .ds-card-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.drug-sheets .ds-form-actions { margin-top:15px; }
+.drug-sheets .ds-export-actions { margin:0 0 12px; }
+.drug-sheets .btn-primary, .drug-sheets .btn-secondary { min-height:40px; flex:0 1 auto; font-size:13px; }
+.drug-sheets button:disabled { cursor:not-allowed; opacity:.5; }
+.drug-sheets .ds-count { display:inline-block; vertical-align:middle; font:500 13px var(--font-body); border:1px solid var(--color-rule); padding:2px 8px; border-radius:12px; color:var(--color-muted); }
+.drug-sheets .ds-status { font-size:13px; line-height:1.5; color:#47624C; padding:0 0 10px; overflow-wrap:anywhere; }
+.drug-sheets .ds-status:empty { display:none; }
+.drug-sheets .ds-status.is-error { color:var(--color-clay); }
+.drug-sheets .ds-search-label { display:block; margin-bottom:6px; }
+.drug-sheets .ds-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.drug-sheets .ds-sheet-card { border:1px solid var(--color-rule); border-radius:var(--radius-sm); padding:12px; background:#FFFDF9; overflow-wrap:anywhere; }
+.drug-sheets .ds-sheet-card.is-editing { border-color:var(--color-brass); background:#FAF7F0; }
+.drug-sheets .ds-drug-name { font-size:16px; font-weight:500; margin:0 0 4px; }
+.drug-sheets .ds-drug-meta { font-size:12px; color:var(--color-muted); margin:0 0 10px; }
+.drug-sheets .ds-card-actions button { min-height:34px; padding:6px 10px; font-size:12px; }
+.drug-sheets .ds-delete { color:var(--color-clay); }
+.drug-sheets .ds-empty { border:1px dashed var(--color-rule); color:var(--color-muted); padding:18px 12px; font-size:14px; margin:0; text-align:center; }
+.drug-sheets .ds-backup { margin-top:20px; border-top:1px solid var(--color-rule); padding-top:16px; }
+.drug-sheets .ds-backup h3 { font-size:15px; margin:0 0 5px; }
+.drug-sheets .ds-backup p { font-size:12px; line-height:1.5; margin:0; }
+.drug-sheets .ds-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media (max-width:810px) {
+  .drug-sheets .ds-layout { grid-template-columns:1fr; gap:16px; }
+  .drug-sheets .ds-panel { padding:16px; }
+}
+@media (max-width:470px) {
+  .drug-sheets .ds-form-grid { grid-template-columns:1fr; }
+  .drug-sheets .ds-full { grid-column:auto; }
+  .drug-sheets .ds-export-actions > button { flex:1 1 100%; }
+}
+.drug-sheets .ds-form-status { margin:10px 0 0; padding:0; }
+.drug-sheets .btn-primary, .drug-sheets .btn-secondary { order:0; }

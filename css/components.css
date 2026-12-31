@@ -231,3 +231,4 @@
 .result-box .is-error { color: var(--color-clay); font-family: var(--font-body); }
 .result-sub { margin-top: 6px; color: var(--color-brass); }
 
+.result-box.is-error { color: var(--color-clay); }

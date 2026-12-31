@@ -148,10 +148,10 @@
 .pin-icon:focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
 .pin-icon.pinned { color: var(--color-brass); }
 
-/* Home page: three large, tappable action tiles instead of text links */
+/* Home page: primary tool tiles, with a single column on mobile. */
 .home-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   max-width: 720px;
   margin: 32px auto 0;
@@ -205,3 +205,24 @@
   .hero h1 { font-size: 26px; }
   .section-container { padding: 0 14px 48px; }
 }
+
+/* Supplementary content uses the existing palette and typefaces. */
+.tool-links { margin: 28px auto; padding: 18px 20px; border-top: 1px solid var(--color-rule); }
+.tool-links h2 { font-size: 20px; margin-bottom: 12px; }
+.quick-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0; margin: 0; list-style: none; gap: 8px 16px; }
+.quick-links a { display: block; padding: 8px 10px; border: 1px solid var(--color-rule); background: var(--color-card); border-radius: 4px; font-size: 14px; }
+.quick-links a:hover, .quick-links a:focus-visible { border-color: var(--color-brass); }
+.text-link { text-decoration: underline; text-underline-offset: 3px; }
+.site-note { margin: 24px 0 0; font-size: 12.5px; line-height: 1.6; }
+.calc-breadcrumb { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 20px; font-size: 13px; color: var(--color-muted); }
+.calc-breadcrumb a { text-decoration: underline; text-underline-offset: 3px; }
+.search-status { margin: 8px 0 0; font-size: 13px; }
+.search-status:empty { display: none; }
+.tool-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.tool-controls .btn-secondary { font-size: 13px; flex: 0 1 auto; }
+@media(max-width: 480px) {
+  .quick-links { grid-template-columns: 1fr; }
+  .tool-links { padding-inline: 10px; }
+}
+
+@media(min-width:641px){.home-actions .action-tile:last-child:nth-child(odd){grid-column:1/-1;}}

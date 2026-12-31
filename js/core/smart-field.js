@@ -36,6 +36,7 @@ export function createSmartField({ key, label, unitType, defaultUnit, placeholde
   if (unitType) {
     unitSelect = document.createElement('select');
     unitSelect.className = 'unit-select';
+    unitSelect.setAttribute('aria-label', label + ' unit');
     for (const u of unitsFor(unitType)) {
       const opt = document.createElement('option');
       opt.value = u;

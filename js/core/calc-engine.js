@@ -21,6 +21,7 @@ import { parseFormula } from './molecule-data.js';
 import { createSmartField } from './smart-field.js';
 import { COMMON_VALENCY } from './valency-data.js';
 import { formatPair, roundIfClose } from './format.js';
+import { calculatorName } from './site-content.js';
 import { renderDescriptionPanel } from './description-panel.js';
 
 export function renderCalculator(container, calc) {
@@ -38,9 +39,9 @@ export function renderCalculator(container, calc) {
 
   const hasDescription = !!calc.descriptionContent;
 
-  const h2 = document.createElement('h2');
+  const h2 = document.createElement('h1');
   h2.className = 'calc-page-title';
-  h2.textContent = calc.title;
+  h2.textContent = calculatorName(calc) + ' Calculator';
   container.appendChild(h2);
 
   // leftCol is where the calculator itself gets built. Without a
@@ -101,6 +102,8 @@ export function renderCalculator(container, calc) {
     const moleculeLabel = document.createElement('label');
     moleculeLabel.textContent = 'Or type a molecule / formula to fill it in automatically (optional)';
     moleculeInput = document.createElement('input');
+    moleculeInput.id = 'molecule-formula';
+    moleculeLabel.htmlFor = moleculeInput.id;
     moleculeInput.type = 'text';
     moleculeInput.autocomplete = 'off';
     moleculeInput.placeholder = 'e.g. NaOH, H2SO4, CuSO4.5H2O';
@@ -117,6 +120,8 @@ export function renderCalculator(container, calc) {
       const valLabel = document.createElement('label');
       valLabel.textContent = 'Valency / n-factor';
       valencyInput = document.createElement('input');
+      valencyInput.id = 'valency-input';
+      valLabel.htmlFor = valencyInput.id;
       valencyInput.type = 'number';
       valencyInput.step = 'any';
       valencyInput.autocomplete = 'off';
@@ -187,6 +192,8 @@ export function renderCalculator(container, calc) {
 
   const resultBox = document.createElement('div');
   resultBox.className = 'result-box';
+  resultBox.setAttribute('role', 'status');
+  resultBox.setAttribute('aria-live', 'polite');
   resultBox.textContent = 'Fill in the fields above and press Calculate.';
 
   // ---- Buttons: Calculate / Clear / Close ----
@@ -196,6 +203,7 @@ export function renderCalculator(container, calc) {
   const calcBtn = document.createElement('button');
   calcBtn.className = 'btn-primary';
   calcBtn.textContent = 'Calculate';
+  calcBtn.type = 'button';
 
   const clearBtn = document.createElement('button');
   clearBtn.className = 'btn-secondary';
@@ -204,7 +212,7 @@ export function renderCalculator(container, calc) {
 
   const closeBtn = document.createElement('a');
   closeBtn.className = 'btn-secondary btn-close';
-  closeBtn.href = `/calculators`;
+  closeBtn.href = '/calculators/';
   closeBtn.textContent = 'Close';
 
   buttonRow.appendChild(clearBtn);
@@ -341,7 +349,7 @@ export function renderCalculator(container, calc) {
 
 function showError(resultBox, message) {
   resultBox.classList.add('is-error');
-  resultBox.innerHTML = `<span class="is-error">${message}</span>`;
+  resultBox.textContent = message;
 }
 
 function renderFormula(el, calc) {
